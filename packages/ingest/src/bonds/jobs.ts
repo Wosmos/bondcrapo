@@ -21,7 +21,7 @@ const SYNCED = Object.keys(OFFICIAL_PAGES) as DenominationCode[];
  * Fetches the official page of a denomination, stores it and every new result file linked for a
  * draw within the window, and returns the candidates those files yield.
  */
-async function officialCandidates(ctx: JobContext, code: DenominationCode, dates: string[], refetchKnown = false): Promise<{ candidates: Candidate[]; fetched: number }> {
+async function officialCandidates(ctx: JobContext, code: DenominationCode, dates: string[], refetchKnown = false): Promise<{ candidates: Candidate[]; fetched: number; listed: number }> {
   const pageUrl = OFFICIAL_PAGES[code]!;
   const page = await fetchDocument(ctx.fetcher, pageUrl, "savings_gov_pk");
   await storeDocument(ctx.db, page);
@@ -41,8 +41,11 @@ async function officialCandidates(ctx: JobContext, code: DenominationCode, dates
     }
     candidates.push(...candidatesFromDocument(doc, { listing }));
   }
-  return { candidates, fetched };
+  return { candidates, fetched, listed: listing.size };
 }
+
+/** A draw still incomplete this many days after its date needs a person to look. */
+const OVERDUE_DAYS = 2;
 
 function summary(stats: CommitStats, extra: Record<string, unknown> = {}) {
   return { ...stats, ...extra };
@@ -70,12 +73,27 @@ export function createBondJobs(deps: BondJobDeps = {}): Job[] {
       let fetched = 0;
       const byCode = new Map<DenominationCode, string[]>();
       for (const d of due) byCode.set(d.denominationCode as DenominationCode, [...(byCode.get(d.denominationCode as DenominationCode) ?? []), d.drawDate]);
+      const alerts: string[] = [];
       for (const [code, dates] of byCode) {
         const r = await officialCandidates(ctx, code, dates);
         fetched += r.fetched;
+        // The page always lists past draws, so none at all means its markup changed.
+        if (!r.listed) alerts.push(`Rs ${code}: the official page lists no result files`);
         await reconcileWithExisting(ctx, r.candidates, today, stats);
       }
-      return { done: true, cursor: null, stats: summary(stats, { due: due.length, filesFetched: fetched, today }) };
+      const overdue = await ctx.db
+        .select({ denominationCode: draws.denominationCode, drawDate: draws.drawDate })
+        .from(draws)
+        .where(and(between(draws.drawDate, addDays(today, -3), addDays(today, -OVERDUE_DAYS)), ne(draws.completeness, "full"), inArray(draws.denominationCode, SYNCED)))
+        .orderBy(asc(draws.drawDate));
+      for (const d of overdue) alerts.push(`Rs ${d.denominationCode}: draw of ${d.drawDate} has no full result after ${OVERDUE_DAYS} days`);
+      for (const message of alerts) await ctx.issue({ severity: "error", entity: "job", entityKey: "bonds-sync", message });
+      return {
+        done: true,
+        cursor: null,
+        stats: summary(stats, { due: due.length, filesFetched: fetched, today, ...(alerts.length ? { alerts } : {}) }),
+        ...(alerts.length ? { status: "partial" as const } : {}),
+      };
     },
   };
 

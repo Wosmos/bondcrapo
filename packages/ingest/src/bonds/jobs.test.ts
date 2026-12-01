@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { drawResults, draws } from "@bondcheck/db";
+import { drawResults, draws, ingestionIssues } from "@bondcheck/db";
 import { createTestDb, type TestDb } from "@bondcheck/db/testing";
 import { Fetcher } from "../fetcher";
 import { runJob } from "../run-job";
@@ -59,6 +59,38 @@ describe("bonds-sync", () => {
     const r = await run(jobs(net).sync, net, "2026-07-16T10:00:00Z");
     expect(r.stats).toMatchObject({ noop: true });
     expect(net.requests).toEqual([]);
+  });
+});
+
+describe("bonds-sync alerts", () => {
+  const PAGE_1500 = "https://savings.gov.pk/rs-1500-prize-bond-draw";
+
+  beforeAll(async () => {
+    await t.db.insert(draws).values({ denominationCode: "1500", drawDate: "2026-12-15", status: "scheduled", completeness: "none" });
+  });
+
+  it("stays ok on draw day while the result file is not published yet", async () => {
+    const net = fakeNetwork();
+    const r = await run(jobs(net).sync, net, "2026-12-15T10:00:00Z");
+    expect(net.requests).toEqual([PAGE_1500]);
+    expect(r).toMatchObject({ status: "ok", stats: { due: 1 } });
+    expect(r.stats).not.toHaveProperty("alerts");
+  });
+
+  it("alerts when the official page lists no result files", async () => {
+    const net = fakeNetwork({ [PAGE_1500]: "<html><body>redesigned</body></html>" });
+    const r = await run(jobs(net).sync, net, "2026-12-15T10:00:00Z");
+    expect(r.status).toBe("partial");
+    expect(r.stats.alerts).toEqual(["Rs 1500: the official page lists no result files"]);
+  });
+
+  it("alerts when a draw has no full result two days after its date", async () => {
+    const net = fakeNetwork();
+    const r = await run(jobs(net).sync, net, "2026-12-17T10:00:00Z");
+    expect(r.status).toBe("partial");
+    expect(r.stats.alerts).toEqual(["Rs 1500: draw of 2026-12-15 has no full result after 2 days"]);
+    const issues = await t.db.select().from(ingestionIssues).where(eq(ingestionIssues.runId, r.runId));
+    expect(issues.map((i) => `${i.severity}:${i.message}`)).toEqual(["error:Rs 1500: draw of 2026-12-15 has no full result after 2 days"]);
   });
 });
 

@@ -75,6 +75,9 @@ jobs:
             done=$(echo "$body" | jq -r '.data.done')
             status=$(echo "$body" | jq -r '.data.status')
             if [ "$status" = "failed" ]; then exit 1; fi
+            # A finished run that reports alerts fails here so GitHub emails the owner.
+            alerts=$(echo "$body" | jq -r '(.data.stats.alerts // []) | join("; ")')
+            if [ -n "$alerts" ]; then echo "::error title=$JOB needs attention::$alerts"; exit 1; fi
             if [ "$done" = "true" ]; then exit 0; fi
             sleep 5
           done
