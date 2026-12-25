@@ -1,0 +1,9 @@
+// Deployed in the ZCRYPT Cloudflare account (the one that owns the zcrypt.cloud zone).
+{
+  "name": "bondcheck-proxy",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-06-01",
+  "routes": [{ "pattern": "bondcheck.zcrypt.cloud", "custom_domain": true }],
+  "vars": { "ORIGIN": "https://bondcheck.REPLACE-WITH-ACCOUNT-SUBDOMAIN.workers.dev" }
+  // PROXY_KEY is a secret: `wrangler secret put PROXY_KEY` (the same value goes into the app's env).
+}
