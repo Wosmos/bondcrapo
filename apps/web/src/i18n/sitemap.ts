@@ -4,6 +4,8 @@ import { DENOMINATION_CODES } from "@bondcheck/shared/constants";
 import { draws, type Db } from "@bondcheck/db";
 import { routing } from "./routing";
 import { marketsSitemapPaths } from "@/features/markets/sitemap";
+import { pricesSitemapPaths } from "@/features/prices/sitemap";
+import { ALL_SOURCES, sourcePath } from "@/components/content/sources";
 import { paths } from "./paths";
 import { absoluteUrl, languageAlternates } from "./seo";
 
@@ -50,6 +52,7 @@ const STATIC_PAGES: SitemapPage[] = [
   { path: "/download", changeFrequency: "monthly", priority: 0.5 },
   { path: "/about", changeFrequency: "yearly", priority: 0.3 },
   { path: "/about/data", changeFrequency: "monthly", priority: 0.4 },
+  ...ALL_SOURCES.map((s): SitemapPage => ({ path: sourcePath(s.id), changeFrequency: "weekly", priority: 0.3 })),
   { path: "/privacy", changeFrequency: "yearly", priority: 0.2 },
   { path: "/terms", changeFrequency: "yearly", priority: 0.2 },
 ];
@@ -69,6 +72,8 @@ export function publicPages(sources: SitemapSources): SitemapPage[] {
     const top = path === "/gold-rate" || path === "/currency" || path === "/silver-rate";
     pages.push({ path, changeFrequency: "hourly", priority: path === "/gold-rate" ? 0.9 : top ? 0.8 : 0.6 });
   }
+  // Price pages change weekly, when PBS publishes.
+  for (const path of pricesSitemapPaths()) pages.push({ path, changeFrequency: "weekly", priority: path === "/prices" ? 0.9 : 0.6 });
   // Newest draws first so the first sitemap file always carries the freshest results.
   const sorted = [...sources.draws].sort((a, b) => b.drawDate.localeCompare(a.drawDate));
   for (const d of sorted) {

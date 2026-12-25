@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { z } from "zod";
 import { createTestDb, type TestDb } from "@bondcheck/db/testing";
 import { runJob } from "@bondcheck/ingest";
@@ -112,6 +112,9 @@ describe("/api/v1/markets contracts", () => {
   });
 
   it("fx/history and convert", async () => {
+    // range=1m counts back from today; the snapshot ends on 2026-10-15.
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-10-15T14:00:00Z") });
+    onTestFinished(() => void vi.useRealTimers());
     const h = await ok(marketsEndpoints.fxHistory, await get(fxHistory, "base=USD&quote=PKR&range=1m"));
     expect(h.data.points.map((p) => p.date)).toEqual(["2026-10-13", "2026-10-15"]);
     const c = await ok(marketsEndpoints.convert, await get(convert, "from=USD&to=PKR&amount=100"));

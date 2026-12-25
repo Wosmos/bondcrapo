@@ -1,6 +1,7 @@
 import {
   ArrowClockwiseIcon,
   ArrowRightIcon,
+  CartIcon,
   ChartLineUpIcon,
   CheckIcon,
   DeviceMobileIcon,
@@ -18,10 +19,11 @@ import {
 } from "@/components/ui/icons";
 import type { IconComponent as AppIcon } from "@/components/ui/icons";
 
-/** The app's icons, all from Fluent (regular), by name. Decorative: always paired with text. */
+/** The shell's icons by name (Tabler, via components/ui/icons). Decorative: always paired with text. */
 const ICONS = {
   home: HouseIcon,
   bonds: TicketIcon,
+  prices: CartIcon,
   markets: ChartLineUpIcon,
   wallet: WalletIcon,
   download: DownloadSimpleIcon,

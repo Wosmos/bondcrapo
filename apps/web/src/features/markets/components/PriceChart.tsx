@@ -9,7 +9,8 @@ export type ChartRange = "1m" | "6m" | "1y" | "5y" | "max";
 
 export type ChartSource =
   | { kind: "metal"; metal: string; currency: string; /** multiply the per ounce close (e.g. to per tola, 24K) */ scale: number }
-  | { kind: "fx"; base: string; quote: string };
+  | { kind: "fx"; base: string; quote: string }
+  | { kind: "price"; item: string; city: string };
 
 export interface ChartLabels {
   rangeGroup: string;
@@ -68,6 +69,7 @@ function endpoint(source: ChartSource, range: ChartRange, window?: CustomWindow)
   if (source.kind === "metal") {
     return `/api/v1/markets/metals/history?metal=${source.metal}&currency=${source.currency}&range=${range}${span}`;
   }
+  if (source.kind === "price") return `/api/v1/prices/history?item=${source.item}&city=${source.city}&range=${range}${span}`;
   return `/api/v1/markets/fx/history?base=${source.base}&quote=${source.quote}&range=${range}${span}`;
 }
 
@@ -77,8 +79,8 @@ function toPoints(source: ChartSource, json: unknown): ChartPoint[] {
   const data = (json as { data?: { points?: unknown[] } })?.data?.points;
   if (!Array.isArray(data)) throw new Error("bad response");
   return data.flatMap((p) => {
-    const r = p as { date?: string; close?: number; rate?: number };
-    const v = source.kind === "metal" ? (r.close ?? NaN) * source.scale : (r.rate ?? NaN);
+    const r = p as { date?: string; close?: number; rate?: number; value?: number };
+    const v = source.kind === "metal" ? (r.close ?? NaN) * source.scale : source.kind === "price" ? (r.value ?? NaN) : (r.rate ?? NaN);
     return typeof r.date === "string" && Number.isFinite(v) ? [{ date: r.date, value: v }] : [];
   });
 }
@@ -133,6 +135,13 @@ export function PriceChart(props: PriceChartProps) {
   );
 
   useEffect(() => () => abortRef.current?.abort(), []);
+  // A chart mounted without data (e.g. after switching city) fetches its first range itself.
+  const needsFirstLoad = props.initialPoints.length === 0;
+  useEffect(() => {
+    if (!needsFirstLoad) return;
+    const timer = setTimeout(() => void load(props.initialRange, null), 0);
+    return () => clearTimeout(timer);
+  }, [needsFirstLoad, load, props.initialRange]);
 
   const choose = (next: Selection, window: CustomWindow | null = custom) => {
     setRange(next);

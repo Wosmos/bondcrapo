@@ -11,8 +11,8 @@ import {
   CaretUpDownIcon,
   CaretUpIcon,
   DownloadSimpleIcon,
-  FunnelIcon,
-  FunnelXIcon,
+  MagnifyingGlassIcon,
+  XIcon,
 } from "@/components/ui/icons";
 import {
   flexRender,
@@ -22,7 +22,6 @@ import {
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
-  type ColumnFiltersState,
   type FilterFn,
   type SortingState,
 } from "@tanstack/react-table";
@@ -30,6 +29,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { Button } from "@/components/shadcn/button";
 import { Input } from "@/components/shadcn/input";
+import { Hint } from "./Hint";
 import {
   Select,
   SelectContent,
@@ -62,24 +62,25 @@ export type GridColumn<Row> = ColumnDef<Row, unknown> & { meta?: GridColumnMeta;
 
 const PAGE_SIZES = [10, 25, 50, 100] as const;
 
-const includesText: FilterFn<unknown> = (row, id, query: string) => {
-  const meta = row.getAllCells().find((c) => c.column.id === id)?.column.columnDef.meta;
-  const value = row.getValue(id);
-  const text = meta?.text ? meta.text(value) : String(value ?? "");
-  return text.toLowerCase().includes(String(query).toLowerCase());
-};
-const equalsText: FilterFn<unknown> = (row, id, choice: string) => {
-  const meta = row.getAllCells().find((c) => c.column.id === id)?.column.columnDef.meta;
-  const value = row.getValue(id);
-  return (meta?.text ? meta.text(value) : String(value ?? "")) === choice;
-};
-const inRange: FilterFn<unknown> = (row, id, [min, max]: [string, string]) => {
-  const v = Number(row.getValue(id));
-  return (min === "" || v >= Number(min)) && (max === "" || v <= Number(max));
+/** Text of a cell for search and the CSV export (a column's `text`, else the raw value). */
+const cellText = (meta: GridColumnMeta | undefined, value: unknown) => (meta?.text ? meta.text(value) : String(value ?? ""));
+
+/** The search box: a row matches when every word appears in one of its cells. */
+const matchesSearch: FilterFn<unknown> = (row, _id, query: string) => {
+  const haystack = row
+    .getAllCells()
+    .map((c) => cellText(c.column.columnDef.meta, c.getValue()))
+    .join(" ")
+    .toLowerCase();
+  return String(query)
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .every((word) => haystack.includes(word));
 };
 
 /**
- * Every data table in the app: sorting, a filter per column, pages with a choice of rows per page,
+ * Every data table in the app: sorting, one search box across all columns, pages with a choice of rows per page,
  * a fixed header and a pinned first column inside a scroll area, full screen, and a CSV download
  * of the filtered rows. Built on TanStack Table and the shadcn/ui parts. The first column should
  * identify the row (a bond number, a draw), since it stays visible while scrolling sideways.
@@ -109,13 +110,12 @@ export function DataGrid<Row>({
   const t = useTranslations("common.grid");
   const id = useId();
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
-  const [filters, setFilters] = useState<ColumnFiltersState>([]);
+  const [search, setSearch] = useState("");
   const [pagination, setPagination] = useState({
     pageIndex: 0,
     pageSize: initialPageSize as number,
   });
   const [full, setFull] = useState(false);
-  const [showFilters, setShowFilters] = useState(false);
   // A table that fits on one page stays a plain table: no buttons, no pages.
   const small = data.length <= PAGE_SIZES[0];
   // Full screen fills the window below the site header, so the navigation stays in reach.
@@ -128,23 +128,16 @@ export function DataGrid<Row>({
     setFull((f) => !f);
   };
 
-  const cols = useMemo(
-    () =>
-      columns.map((c) => {
-        const kind = c.meta?.filter ?? (c.meta?.numeric ? "range" : "text");
-        const filterFn = kind === "select" ? equalsText : kind === "range" ? inRange : includesText;
-        return { ...c, filterFn: filterFn as FilterFn<Row>, enableColumnFilter: kind !== false };
-      }),
-    [columns],
-  );
+  const cols = useMemo(() => columns.map((c) => ({ ...c, enableColumnFilter: false })), [columns]);
 
   const table = useReactTable({
     data,
     columns: cols,
-    state: { sorting, columnFilters: filters, pagination },
+    state: { sorting, globalFilter: search, pagination },
+    globalFilterFn: matchesSearch as FilterFn<Row>,
     onSortingChange: setSorting,
-    onColumnFiltersChange: (u) => {
-      setFilters(u);
+    onGlobalFilterChange: (v: string) => {
+      setSearch(v);
       setPagination((p) => ({ ...p, pageIndex: 0 }));
     },
     onPaginationChange: setPagination,
@@ -183,7 +176,7 @@ export function DataGrid<Row>({
         leaves
           .map((c) => {
             const v = row.getValue(c.id);
-            return esc(c.columnDef.meta?.text ? c.columnDef.meta.text(v) : String(v ?? ""));
+            return esc(cellText(c.columnDef.meta, v));
           })
           .join(","),
       );
@@ -211,42 +204,40 @@ export function DataGrid<Row>({
         {toolbar ? <div className="me-auto">{toolbar}</div> : <span className="me-auto" />}
         {small ? null : (
           <>
-            <Button
-              type="button"
-              variant={showFilters ? "secondary" : "outline"}
-              size="sm"
-              onClick={() => setShowFilters((v) => !v)}
-              aria-pressed={showFilters}
-            >
-              <FunnelIcon aria-hidden="true" />
-              {t("filters")}
-            </Button>
-            {filters.length > 0 ? (
-              <Button type="button" variant="ghost" size="sm" onClick={() => setFilters([])}>
-                <FunnelXIcon aria-hidden="true" />
-                {t("clearFilters")}
+            <div className="relative w-full sm:w-64">
+              <MagnifyingGlassIcon aria-hidden="true" className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-2" />
+              <Input
+                type="search"
+                inputMode="search"
+                value={search}
+                onChange={(e) => table.setGlobalFilter(e.target.value)}
+                placeholder={t("searchTable")}
+                aria-label={t("searchIn", { table: caption })}
+                className="h-10 bg-surface ps-9 pe-9 text-base [&::-webkit-search-cancel-button]:hidden"
+              />
+              {search ? (
+                <button
+                  type="button"
+                  onClick={() => table.setGlobalFilter("")}
+                  aria-label={t("clearSearch")}
+                  className="absolute end-1 top-1/2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-ink-2 hover:text-ink"
+                >
+                  <XIcon aria-hidden="true" className="size-4" />
+                </button>
+              ) : null}
+            </div>
+            <Hint label={t("exportCsv")}>
+              <Button type="button" variant="outline" size="sm" onClick={exportCsv} disabled={total === 0}>
+                <DownloadSimpleIcon aria-hidden="true" />
+                <span className="max-sm:sr-only">{t("exportCsv")}</span>
               </Button>
-            ) : null}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={exportCsv}
-              disabled={total === 0}
-            >
-              <DownloadSimpleIcon aria-hidden="true" />
-              <span className="max-sm:sr-only">{t("exportCsv")}</span>
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={toggleFull}
-              aria-pressed={full}
-            >
-              {full ? <ArrowsInIcon aria-hidden="true" /> : <ArrowsOutIcon aria-hidden="true" />}
-              <span className="max-sm:sr-only">{full ? t("restore") : t("maximize")}</span>
-            </Button>
+            </Hint>
+            <Hint label={full ? t("restore") : t("maximize")}>
+              <Button type="button" variant="outline" size="sm" onClick={toggleFull} aria-pressed={full}>
+                {full ? <ArrowsInIcon aria-hidden="true" /> : <ArrowsOutIcon aria-hidden="true" />}
+                <span className="max-sm:sr-only">{full ? t("restore") : t("maximize")}</span>
+              </Button>
+            </Hint>
           </>
         )}
       </div>
@@ -307,18 +298,6 @@ export function DataGrid<Row>({
                       ) : (
                         String(h.column.columnDef.header)
                       )}
-                      {showFilters && h.column.getCanFilter() ? (
-                        <ColumnFilter
-                          column={h.column}
-                          data={data}
-                          label={t("filter", { column: String(h.column.columnDef.header) })}
-                          all={t("all")}
-                          min={t("min")}
-                          max={t("max")}
-                          search={t("search")}
-                          idBase={`${id}-${h.id}`}
-                        />
-                      ) : null}
                     </th>
                   );
                 })}
@@ -399,18 +378,11 @@ export function DataGrid<Row>({
               ["last", CaretDoubleRightIcon, () => table.lastPage(), !table.getCanNextPage()],
             ] as const
           ).map(([key, Icon, go, disabled]) => (
-            <Button
-              key={key}
-              type="button"
-              variant="outline"
-              size="icon"
-              className="size-9"
-              onClick={go}
-              disabled={disabled}
-              aria-label={t(key)}
-            >
-              <Icon aria-hidden="true" className="rtl:-scale-x-100" />
-            </Button>
+            <Hint key={key} label={t(key)}>
+              <Button type="button" variant="outline" size="icon" className="size-9" onClick={go} disabled={disabled} aria-label={t(key)}>
+                <Icon aria-hidden="true" className="rtl:-scale-x-100" />
+              </Button>
+            </Hint>
           ))}
         </div>
       </div>
@@ -418,99 +390,6 @@ export function DataGrid<Row>({
   );
 }
 
-function ColumnFilter<Row>({
-  column,
-  data,
-  label,
-  all,
-  min,
-  max,
-  idBase,
-  search,
-}: {
-  column: import("@tanstack/react-table").Column<Row, unknown>;
-  data: Row[];
-  label: string;
-  all: string;
-  min: string;
-  max: string;
-  idBase: string;
-  search: string;
-}) {
-  const meta = column.columnDef.meta;
-  const kind = meta?.filter ?? (meta?.numeric ? "range" : "text");
-  const value = column.getFilterValue();
-
-  if (kind === "select") {
-    const options = [
-      ...new Set(
-        data.map((r) => {
-          const v = (column.accessorFn ? column.accessorFn(r, 0) : undefined) as unknown;
-          return meta?.text ? meta.text(v) : String(v ?? "");
-        }),
-      ),
-    ].sort();
-    return (
-      <div className="mt-1.5 font-normal">
-        <Select
-          value={(value as string) ?? "__all"}
-          onValueChange={(v) => column.setFilterValue(v === "__all" ? undefined : v)}
-        >
-          <SelectTrigger size="sm" aria-label={label} className="h-8 min-w-24 bg-surface text-xs">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="__all">{all}</SelectItem>
-            {options.map((o) => (
-              <SelectItem key={o} value={o}>
-                {o}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-    );
-  }
-  if (kind === "range") {
-    const [lo, hi] = (value as [string, string] | undefined) ?? ["", ""];
-    const set = (next: [string, string]) =>
-      column.setFilterValue(next[0] === "" && next[1] === "" ? undefined : next);
-    return (
-      <div className="mt-1.5 flex gap-1 font-normal">
-        <Input
-          id={`${idBase}-min`}
-          inputMode="numeric"
-          value={lo}
-          onChange={(e) => set([e.target.value.replace(/[^\d.]/g, ""), hi])}
-          placeholder={min}
-          aria-label={`${label} (${min})`}
-          className="h-8 w-20 bg-surface px-2 text-xs"
-        />
-        <Input
-          id={`${idBase}-max`}
-          inputMode="numeric"
-          value={hi}
-          onChange={(e) => set([lo, e.target.value.replace(/[^\d.]/g, "")])}
-          placeholder={max}
-          aria-label={`${label} (${max})`}
-          className="h-8 w-20 bg-surface px-2 text-xs"
-        />
-      </div>
-    );
-  }
-  return (
-    <div className="mt-1.5 font-normal">
-      <Input
-        id={`${idBase}-q`}
-        value={(value as string) ?? ""}
-        onChange={(e) => column.setFilterValue(e.target.value || undefined)}
-        placeholder={search}
-        aria-label={label}
-        className="h-8 min-w-24 bg-surface px-2 text-xs"
-      />
-    </div>
-  );
-}
 
 /** A column of a {@link StaticGrid}: plain data, so a server component can describe it. */
 export interface StaticColumn {

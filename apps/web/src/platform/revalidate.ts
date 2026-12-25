@@ -2,7 +2,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 
 /**
  * All cache invalidation goes through here so the Cloudflare (OpenNext) port changes one file.
- * Tags: `bonds`, `bonds:<denomination>`, `draw:<id>`, `markets`, `markets:gold`, `markets:fx`.
+ * Tags: `bonds`, `bonds:<denomination>`, `draw:<id>`, `markets`, `markets:gold`, `markets:fx`, `prices`.
  */
 export function revalidateTags(tags: readonly string[]): void {
   for (const tag of tags) revalidateTag(tag, "max");
@@ -18,6 +18,7 @@ const SECTIONS: Record<string, readonly string[]> = {
   markets: ["/[locale]/gold-rate", "/[locale]/silver-rate", "/[locale]/metals", "/[locale]/currency"],
   "markets:gold": ["/[locale]/gold-rate"],
   "markets:fx": ["/[locale]/currency"],
+  prices: ["/[locale]/prices"],
 };
 
 export const bondTags = (denomination: string, drawId?: number): string[] => [
@@ -27,3 +28,4 @@ export const bondTags = (denomination: string, drawId?: number): string[] => [
 ];
 
 export const MARKETS_TAG = "markets";
+export const PRICES_TAG = "prices";

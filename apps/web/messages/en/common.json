@@ -42,7 +42,16 @@
     "cta": "Download",
     "close": "Close this notice"
   },
-  "bondTabs": {"label": "Prize bond pages", "check": "Check bonds", "mine": "My bonds", "wins": "My wins", "results": "All results", "schedule": "Draw dates", "settings": "Settings", "newWins": "{count, plural, one {# new win} other {# new wins}}"},
+  "bondTabs": {
+    "label": "Prize bond pages",
+    "check": "Check bonds",
+    "mine": "My bonds",
+    "wins": "My wins",
+    "results": "All results",
+    "schedule": "Draw dates",
+    "settings": "Settings",
+    "newWins": "{count, plural, one {# new win} other {# new wins}}"
+  },
   "grid": {
     "rowsPerPage": "Rows per page",
     "page": "Page {page} of {pages}",
@@ -51,18 +60,14 @@
     "previous": "Previous page",
     "next": "Next page",
     "last": "Last page",
-    "filter": "Filter {column}",
-    "all": "All",
-    "search": "Search",
-    "filters": "Filter",
-      "clearFilters": "Clear filters",
     "exportCsv": "Download CSV",
     "maximize": "Full screen",
     "restore": "Exit full screen",
-    "noMatches": "No rows match these filters.",
+    "noMatches": "Nothing matches your search.",
     "sortBy": "Sort by {column}",
-    "min": "Min",
-    "max": "Max"
+    "searchTable": "Search this table",
+    "searchIn": "Search {table}",
+    "clearSearch": "Clear search"
   },
   "footer": {
     "blurb": "Prize bond results checked against official files, your bonds kept without an account, and gold and rupee rates with their sources shown.",
@@ -80,7 +85,7 @@
     "metaTitle": "BondCheck: prize bond results, gold and rupee rates in Pakistan",
     "metaDescription": "Check prize bond numbers against every draw back to 2000, keep a private list of your bonds without signing up, and follow gold rates and the dollar in Pakistan.",
     "hero": {
-      "eyebrow": "Prize bonds · Gold · Rupee",
+      "eyebrow": "Prize bonds · Gold · Rupee · Prices",
       "titleA": "Every draw.",
       "titleB": "Every bond.",
       "titleC": "One check.",
@@ -192,6 +197,15 @@
       "title": "Your bonds could already have won.",
       "body": "Old draws are easy to miss. Check them all at once.",
       "button": "Check my bonds"
+    },
+    "tiles": {
+      "title": "What do you want to check?",
+      "check": "Check a prize bond",
+      "schedule": "Draw dates",
+      "gold": "Gold rate today",
+      "dollar": "Dollar rate today",
+      "prices": "Flour, sugar, milk prices",
+      "fuel": "Petrol and LPG"
     }
   },
   "about": {
@@ -269,6 +283,18 @@
       "app": {
         "name": "Associated Press of Pakistan, reporting the All Pakistan Sarafa Gems and Jewellers Association",
         "role": "Daily reported gold rates per tola and per 10 grams in Pakistan."
+      },
+      "pbs": {
+        "name": "Pakistan Bureau of Statistics",
+        "role": "Weekly average prices of 51 essential items in 17 cities, from the Sensitive Price Indicator (SPI) report."
+      },
+      "metalpriceapi": {
+        "name": "MetalpriceAPI",
+        "role": "International metal prices, used only when gold-api.com does not answer."
+      },
+      "freegoldapi": {
+        "name": "FreeGoldAPI",
+        "role": "Long run monthly gold history behind the older part of the gold chart (World Bank Pink Sheet)."
       }
     },
     "checksHeading": "How results are checked",
@@ -342,8 +368,31 @@
         "fx": {
           "what": "Exchange rates between other currencies",
           "how": "Reference rates for over 160 currencies, used by the converter and the charts. Twice a day."
+        },
+        "prices": {
+          "what": "Prices of daily essentials",
+          "how": "Official weekly survey, published on Fridays for the week that ended on Thursday. Checked on Friday, Saturday and Monday."
         }
       }
+    },
+    "page": {
+      "metaTitle": "{name}: what BondCheck uses it for",
+      "updates": "How often it updates",
+      "newest": "Newest data we hold",
+      "newestNote": "This is the newest figure of this kind on BondCheck. Some figures use more than one source.",
+      "checks": "How we check it",
+      "where": "Where you see it",
+      "visit": "Open the source",
+      "file": "Open the last file we read",
+      "all": "All data sources",
+      "pricesHeading": "Prices of daily essentials",
+      "pbsChecks": [
+        "Every item name and city name in the file must match our list, so a price is never filed under the wrong item.",
+        "The date inside the file must match the date in its name.",
+        "A national average that moves by more than 60 percent in one week is flagged for a person to look at.",
+        "When the Bureau uploads a week twice, we read the newest upload.",
+        "If a file cannot be read safely, we do not publish it and keep showing the last good week with its date."
+      ]
     }
   },
   "privacy": {

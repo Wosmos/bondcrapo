@@ -15,6 +15,7 @@ export const paths = {
   denomination: (code: string) => `/prize-bonds/${denominationSlug(code)}`,
   draw: (code: string, drawNumber: number) => `/prize-bonds/${denominationSlug(code)}/${drawNumber}`,
   schedule: (year: number) => `/prize-bonds/schedule/${year}`,
+  prices: "/prices",
   gold: "/gold-rate",
   silver: "/silver-rate",
   metal: (slug: string) => `/metals/${slug}`,

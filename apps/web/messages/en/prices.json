@@ -1,0 +1,85 @@
+{
+  "nav": {
+    "title": "Prices"
+  },
+  "common": {
+    "home": "Home",
+    "breadcrumb": "Breadcrumb",
+    "unavailableTitle": "Prices are not available right now",
+    "unavailableBody": "We could not load the latest prices. Please check again later.",
+    "weekOf": "Week ending {date}",
+    "surveyNote": "These are official survey averages from markets in each city. Prices in your shop can be different.",
+    "source": "Source: Pakistan Bureau of Statistics, weekly Sensitive Price Indicator (SPI).",
+    "readReport": "Open the official file",
+    "rupees": "Rs {amount}",
+    "noPrice": "No price this week",
+    "range": "Lowest Rs {min}, highest Rs {max}",
+    "aboutSource": "About this source"
+  },
+  "change": {
+    "up": "Rs {amount} more than last week",
+    "down": "Rs {amount} less than last week",
+    "same": "Same as last week",
+    "yearUp": "{pct} higher than a year ago",
+    "yearDown": "{pct} lower than a year ago",
+    "yearSame": "Same as a year ago"
+  },
+  "city": {
+    "titleNational": "Prices of daily essentials in Pakistan",
+    "title": "Prices of daily essentials in {city}",
+    "descriptionNational": "Average prices of 51 everyday items across 17 cities this week: flour, rice, sugar, milk, meat, vegetables, petrol, LPG and more.",
+    "description": "This week's average prices of 51 everyday items in {city}, compared with last week and a year ago.",
+    "metaTitleNational": "Today's prices in Pakistan: flour, sugar, milk, petrol",
+    "metaTitle": "Flour, sugar, milk and petrol prices in {city} this week",
+    "chooseCity": "Choose your city",
+    "national": "Pakistan average"
+  },
+  "categories": {
+    "staples": "Flour, rice and daal",
+    "dairy-meat": "Milk, eggs and meat",
+    "produce": "Vegetables and fruit",
+    "kitchen": "Oil, ghee, sugar and spices",
+    "eating-out": "Eating out",
+    "energy": "Fuel, gas and electricity",
+    "household": "Household items",
+    "clothing": "Cloth and shoes"
+  },
+  "item": {
+    "title": "{item} price in Pakistan",
+    "metaTitle": "{item} price in Pakistan today, by city",
+    "description": "The average price of {item} ({unit}) in 17 Pakistani cities this week, and how it has changed.",
+    "national": "Pakistan average, {unit}",
+    "byCity": "Price in each city",
+    "history": "Pakistan average over time",
+    "related": "Other prices in this group",
+    "cheapestLabel": "Cheapest city this week",
+    "dearestLabel": "Most expensive city this week"
+  },
+  "home": {
+    "title": "This week's prices",
+    "subtitle": "Pakistan averages from the official weekly survey.",
+    "seeAll": "See all 51 prices and your city"
+  },
+  "table": {
+    "item": "Item",
+    "group": "Group",
+    "price": "Average price",
+    "week": "From last week",
+    "year": "From a year ago",
+    "caption": "Average prices in {city} for the week ending {date}",
+    "cityCaption": "Average price of {item} in each city for the week ending {date}",
+    "city": "City",
+    "range": "Lowest to highest",
+    "file": "prices"
+  },
+  "controls": {
+    "city": "City",
+    "week": "Week",
+    "weekValue": "Week ending {date}",
+    "latest": "latest"
+  },
+  "chart": {
+    "city": "Show the chart for",
+    "subject": "{item}, {unit}"
+  }
+}

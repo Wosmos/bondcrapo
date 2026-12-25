@@ -4,6 +4,8 @@ import { BondCertificate } from "@/components/home/BondCertificate";
 import { Rosette } from "@/components/home/Rosette";
 import { LiveBoard } from "@/components/home/LiveBoard";
 import { QuickCheck } from "@/components/home/QuickCheck";
+import { HomePrices } from "@/features/prices/views/HomePrices";
+import { HomeTiles } from "@/components/home/HomeTiles";
 import { Icon } from "@/components/shell/icons";
 import { flattenMessages } from "@/i18n/client-messages";
 import { formatAmount } from "@/i18n/format";
@@ -120,7 +122,8 @@ export default async function Home({ params }: Props) {
             </div>
           </div>
 
-          <div className="lg:ps-4">
+          {/* Decorative: hidden on phones so the task tiles sit on the first screens. */}
+          <div className="hidden md:block lg:ps-4">
             <BondCertificate
               label={t("certificate.label")}
               title={t("certificate.title")}
@@ -132,6 +135,8 @@ export default async function Home({ params }: Props) {
           </div>
         </div>
       </section>
+
+      <HomeTiles locale={locale} />
 
       {/* Live board */}
       <section aria-labelledby="board-title" className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -145,6 +150,8 @@ export default async function Home({ params }: Props) {
         </div>
         <LiveBoard locale={locale} labels={flattenMessages(t.raw("board") as Record<string, unknown>)} />
       </section>
+
+      <HomePrices locale={locale === "ur" ? "ur" : "en"} />
 
       {/* How it works */}
       <section aria-labelledby="steps-title" className="mx-auto mt-24 max-w-6xl px-4 sm:px-6">

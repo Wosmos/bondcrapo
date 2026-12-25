@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ContentPage } from "@/components/content/ContentPage";
-import { BOND_SOURCES, MARKET_SOURCES, type SourceRef } from "@/components/content/sources";
+import { ALL_SOURCES, BOND_SOURCES, MARKET_SOURCES, PRICE_SOURCES, sourcePath, type SourceRef } from "@/components/content/sources";
 import { Link } from "@/i18n/navigation";
 import { paths } from "@/i18n/paths";
 import { pageMetadata } from "@/i18n/seo";
 import { attributionFor } from "@bondcheck/ingest/markets/sources";
 import { DataTable } from "@/components/ui";
 import { formatDate, formatDateTime } from "@/features/markets/lib/format";
-import { loadFreshness, type DatasetFreshness } from "@/server/freshness";
+import { loadFreshness, loadPricesFreshness, type DatasetFreshness } from "@/server/freshness";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -22,13 +22,17 @@ export default async function DataSourcesPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "common.data" });
-  const freshness = await loadFreshness();
+  const [freshness, prices] = await Promise.all([loadFreshness(), loadPricesFreshness()]);
 
   const list = (sources: SourceRef[]) => (
     <ul className="not-prose mt-4 grid list-none gap-3 ps-0 sm:grid-cols-2">
       {sources.map((s) => (
         <li key={s.id} className="m-0 rounded-2xl border border-line bg-surface p-4">
-          <p className="m-0 font-semibold text-ink">{t(`sources.${s.id}.name`)}</p>
+          <p className="m-0 font-semibold">
+            <Link href={sourcePath(s.id)} className="inline-flex min-h-6 items-center">
+              {t(`sources.${s.id}.name`)}
+            </Link>
+          </p>
           <p className="mt-1 mb-0 text-sm text-ink-2">{t(`sources.${s.id}.role`)}</p>
           {t.has(`sources.${s.id}.credit`) ? (
             <p className="mt-2 mb-0 text-sm font-medium text-ink" lang="en">
@@ -56,7 +60,7 @@ export default async function DataSourcesPage({ params }: Props) {
         <DataTable
           caption={t("freshness.caption")}
           getRowKey={(r: DatasetFreshness) => r.id}
-          rows={freshness ?? FRESHNESS_IDS.map((id) => ({ id, sources: [], latest: null }))}
+          rows={[...(freshness ?? FRESHNESS_IDS.map((id) => ({ id, sources: [], latest: null }))), prices]}
           columns={[
             {
               key: "what",
@@ -90,6 +94,8 @@ export default async function DataSourcesPage({ params }: Props) {
 
       <h2>{t("bondsHeading")}</h2>
       {list(BOND_SOURCES)}
+      <h2>{t("page.pricesHeading")}</h2>
+      {list(PRICE_SOURCES)}
       <h2>{t("marketsHeading")}</h2>
       {list(MARKET_SOURCES)}
 
@@ -121,12 +127,12 @@ export default async function DataSourcesPage({ params }: Props) {
 
 const FRESHNESS_IDS: DatasetFreshness["id"][] = ["bonds", "pkReported", "estimates", "spot", "openMarket", "interbank", "fx"];
 
-/** Source names with links: bond sources from this page's list, market sources from the ingest registry. */
+/** Source names with links: bond and price sources from this page's list, market sources from the ingest registry. */
 async function SourceNames({ ids }: { ids: string[] }) {
   const t = await getTranslations("common.data");
   const items = ids.flatMap((id) => {
-    const bond = BOND_SOURCES.find((s) => s.id === id);
-    if (bond) return [{ name: t(`sources.${bond.id}.name`), url: bond.url }];
+    const known = ALL_SOURCES.find((s) => s.id === id);
+    if (known) return [{ name: t(`sources.${known.id}.name`), url: known.url }];
     // "derived" is our own calculation: named, not linked to one of its inputs.
     return attributionFor([id]).map((a) => ({ name: a.name, url: id === "derived" ? undefined : a.url }));
   });

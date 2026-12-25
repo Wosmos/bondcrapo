@@ -13,14 +13,15 @@
     "e2e": "playwright test",
     "e2e:bonds": "playwright test -c src/features/bonds/e2e/playwright.config.ts",
     "e2e:markets": "playwright test -c src/features/markets/e2e/playwright.config.ts",
+    "e2e:prices": "playwright test -c src/features/prices/e2e/playwright.config.ts",
     "e2e:wallet": "playwright test -c src/features/wallet/e2e/playwright.config.ts"
   },
   "dependencies": {
     "@bondcheck/db": "workspace:*",
     "@bondcheck/ingest": "workspace:*",
     "@bondcheck/shared": "workspace:*",
-    "@fluentui/react-icons": "2.0.344",
     "@neondatabase/serverless": "1.0.2",
+    "@tabler/icons-react": "3.52.0",
     "@tanstack/react-table": "8.21.3",
     "@vercel/analytics": "2.0.1",
     "@vercel/speed-insights": "2.0.0",

@@ -3,11 +3,12 @@ import { unstable_cache } from "next/cache";
 import { bondsFreshness } from "@bondcheck/db/queries/bonds";
 import { marketsFreshness } from "@bondcheck/db/queries/markets";
 import { MARKETS_TAG } from "@/platform/revalidate";
+import { loadPricesWeek } from "@/features/prices/server/data";
 import { getDb } from "./db";
 
 /** One row of the "what comes from where" table on /about/data. */
 export interface DatasetFreshness {
-  id: "bonds" | "pkReported" | "estimates" | "spot" | "openMarket" | "interbank" | "fx";
+  id: "bonds" | "pkReported" | "estimates" | "spot" | "openMarket" | "interbank" | "fx" | "prices";
   /** Market source ids (registry in @bondcheck/ingest/markets/sources) or bond source ids (common.data.sources). */
   sources: string[];
   /** Newest data point: an ISO date, or an ISO date-time for intraday data. */
@@ -56,9 +57,15 @@ async function compute(): Promise<DatasetFreshness[]> {
  */
 export async function loadFreshness(): Promise<DatasetFreshness[] | null> {
   try {
-    return await unstable_cache(compute, ["data-freshness"], { tags: ["bonds", MARKETS_TAG], revalidate: 900 })();
+    return await unstable_cache(compute, ["data-freshness"], { tags: ["bonds", MARKETS_TAG], revalidate: 10_800 })();
   } catch (error) {
     console.warn(`[data] freshness unavailable: ${error instanceof Error ? error.message : String(error)}`);
     return null;
   }
+}
+
+/** The weekly prices row, read from the price pages' own cache so a price outage cannot blank the other rows. */
+export async function loadPricesFreshness(): Promise<DatasetFreshness & { fileUrl: string | null }> {
+  const week = await loadPricesWeek();
+  return { id: "prices", sources: ["pbs"], latest: week.ok ? week.data.periods.latest : null, fileUrl: week.ok ? week.data.sourceUrl : null };
 }

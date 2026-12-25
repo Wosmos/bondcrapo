@@ -57,9 +57,10 @@ test("chart has an accessible table alternative and keyboard navigation", async 
 
 test("chart range buttons load another period from the API", async ({ page }) => {
   await page.goto("/en/metals/gold");
-  const oneMonth = page.getByRole("button", { name: "1M" });
-  await oneMonth.click();
-  await expect(oneMonth).toHaveAttribute("aria-pressed", "true");
+  // A long range: the snapshot ends in October 2026 and ranges count back from today.
+  const fiveYears = page.getByRole("button", { name: "5Y" });
+  await fiveYears.click();
+  await expect(fiveYears).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("figcaption")).toContainText("over this period");
 });
 

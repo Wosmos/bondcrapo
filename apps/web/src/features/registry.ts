@@ -1,5 +1,6 @@
 import { nav as bondsNav } from "./bonds/nav";
 import { nav as marketsNav } from "./markets/nav";
+import { nav as pricesNav } from "./prices/nav";
 import { nav as walletNav } from "./wallet/nav";
 import { nav as downloadNav } from "./download/nav";
 
@@ -17,6 +18,6 @@ export interface NavItem {
  * Navigation registry. The shell (Lane D) renders `navItems`; each feature area contributes
  * its entries from `features/<area>/nav.ts`, so lanes never edit shared layout code.
  */
-export const navItems: NavItem[] = [...bondsNav, ...marketsNav, ...walletNav, ...downloadNav].sort(
+export const navItems: NavItem[] = [...bondsNav, ...pricesNav, ...marketsNav, ...walletNav, ...downloadNav].sort(
   (a, b) => a.order - b.order,
 );
