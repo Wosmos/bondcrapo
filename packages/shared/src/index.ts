@@ -7,3 +7,4 @@ export * from "./rate-limit";
 export * from "./wallet-auth";
 export * from "./client";
 export * from "./api";
+export * from "./prices";

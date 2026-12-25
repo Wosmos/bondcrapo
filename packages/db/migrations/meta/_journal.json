@@ -22,6 +22,13 @@
       "when": 1782971534000,
       "tag": "0002_local_rate_source_url",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796749197108,
+      "tag": "0003_price_observations",
+      "breakpoints": true
     }
   ]
 }
